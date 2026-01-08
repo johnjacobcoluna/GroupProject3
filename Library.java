@@ -1,4 +1,5 @@
-package ph.com.bpi.m2project2;
+//package ph.com.bpi.m2project2;
+package M2Project2;
 
 import java.util.LinkedList;
 public class Library extends Book{

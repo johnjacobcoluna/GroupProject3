@@ -1,14 +1,13 @@
-package ph.com.bpi.m2project2;
+//package ph.com.bpi.m2project2;
+package M2Project2;
 import java.util.Scanner;
-
-//import M2Project2.Library.Books;
-
 import java.util.Queue;
 import java.util.LinkedList;
 public class LibraryApplication {
 	
 	// Name of user
     private User user;
+    
     // Library that stores books and loan
     private Library library;
     private final Queue<Books> listbook = new LinkedList<>();
@@ -48,7 +47,6 @@ public class LibraryApplication {
     }
     // Handles user input, initializes data, and displays the main menu.
     public void start() {
-
         Scanner scanner = new Scanner(System.in);
 
         System.out.print("Enter your name: ");
@@ -99,17 +97,38 @@ public class LibraryApplication {
        }
 
     //displaying of books
-    public void displayAllBooks() {
+    public void displayAllBooks() 
+    {
+
         System.out.println("\n--- ALL BOOKS ---");
         System.out.println("Book ID | Title | Author");
 
+
         for (Books b : listbook) {
-            System.out.println(b.getId()+". | " +b.getTitle()+ " | " + b.getAuthor());
+            System.out.println(b.getId() + " | " + b.getTitle() + " | " + b.getAuthor());
+        }
+
+        LinkedList<Loan> loans = library.getLoans();
+        if (loans != null && !loans.isEmpty()) 
+        {
+            for (Loan loan : loans) 
+            {
+                Books borrowedBook = loan.getBook();
+
+                System.out.println(borrowedBook.getId() + " | " + borrowedBook.getTitle() + " | " +
+                                   borrowedBook.getAuthor() + " (Borrowed)");
+            }
+        }
+
+        if (listbook.isEmpty() && (loans == null || loans.isEmpty())) 
+        {
+            System.out.println("Nothing to display.");
         }
     }
+
     //displaying of Current Available books
     public void displayAvailableBooks() {
-        System.out.println("\n--- AVAILABLE BOOKS ---");
+       System.out.println("\n--- AVAILABLE BOOKS ---");
        System.out.println("Book ID | Title | Author");
         boolean found = false;
         for (Books b : listbook) {
@@ -256,50 +275,85 @@ public class LibraryApplication {
 
     }
     //remove book
-    public void removeBook(Scanner sc) {
-        System.out.println("\n--- REMOVE A BOOK ---");
-        displayAllBooks();
-        System.out.print("Enter Book ID to remove: ");
-        if (!sc.hasNextInt()) {
-            System.out.println("Invalid input. Please enter a valid Book ID.");
-            sc.next();
-            return;
-        }
-        int id = sc.nextInt();
-        sc.nextLine();
-        Books book = null;
-        for (Books b : listbook) {
-            if (b.getId() == id) {
-            	book = b;
-                break;
-            }
-        }
+	public void removeBook(Scanner sc) {
+	    System.out.println("\n--- REMOVE A BOOK ---");
+	    displayAllBooks();
+	    System.out.print("Enter Book ID to remove: ");
+	
+	    if (!sc.hasNextInt()) {
+	        System.out.println("Invalid input. Please enter a valid Book ID.");
+	        sc.next();
+	        return;
+	    }
+	
+	    int id = sc.nextInt();
+	    sc.nextLine();
 
-        if (book != null) {
-            listbook.remove(book);
-            System.out.println("Book "+book.getTitle()+"has been removed.");
-            System.out.println(book.getId() +" | "+book.getTitle()+" | "+book.getAuthor());
-        } else {
-            System.out.println("Book ID " + id + " not found in the library.");
-        }
-    }
+	    Books book = null;
+	    for (Books b : listbook) {
+	        if (b.getId() == id) {
+	            book = b;
+	            break;
+	        }
+	    }
+	
+	    if (book != null) {
+	        listbook.remove(book);
+	        System.out.println("Book '" + book.getTitle() + "' has been removed from the library (available list).");
+	        System.out.println(book.getId() + " | " + book.getTitle() + " | " + book.getAuthor());
+	        return;
+	    }
+	
+	    LinkedList<Loan> currentLoans = library.getLoans();
+	    Loan loanToRemove = null;
+	    for (Loan loan : currentLoans) {
+	        if (loan.getBook().getId() == id) {
+	            loanToRemove = loan;
+	            break;
+	        }
+	    }
+	
+	    if (loanToRemove != null) {
+	        // Remove the loan record
+	        library.removeLoan(id);
+	
+	        // Decrement the actual borrower's count if tracked
+	        User borrower = loanToRemove.getUser();
+	        if (borrower != null) {
+	            borrower.decrementBorrowed();
+	        }
+	
+	        // Keep your existing borrowed flag behavior consistent
+	        library.setBorrowed(false);
+	
+	        System.out.println("Book '" + loanToRemove.getBook().getTitle() + "' was on loan and has been removed from the library (loan deleted).");
+	        System.out.println(loanToRemove.getBook().getId() + " | " +
+	                           loanToRemove.getBook().getTitle() + " | " +
+	                           loanToRemove.getBook().getAuthor());
+	        return;
+	    }
+	
+	    // Case 3: Not found anywhere
+	    System.out.println("Book ID " + id + " not found in the library (neither available nor on loan).");
+	}
+
     //update book
     public void updateBook(Scanner sc) {
         System.out.println("\n--- UPDATE BOOK DETAILS ---");
-        displayAllBooks();
-        // 1. Get and Validate the ID of the book to update
-        System.out.print("Enter Book ID to update: ");
+        for (Books b : listbook) {
+        	System.out.println(b.getId()+" | "+b.getTitle()+" | "+b.getAuthor());
+        }
+    	System.out.print("Enter Book ID to update: ");
         if (!sc.hasNextInt()) {
             System.out.println("Invalid input. ID must be a number.");
             sc.next(); 
             return;
         }
         int id = sc.nextInt();
-        sc.nextLine(); // Clear buffer
-
-        // 2. Find the book in the list
+        sc.nextLine();
         Books book = null;
         for (Books b : listbook) {
+        	System.out.println(b.getId()+" | "+b.getTitle()+" | "+b.getAuthor());
             if (b.getId() == id) {
                 book = b;
                 break;
